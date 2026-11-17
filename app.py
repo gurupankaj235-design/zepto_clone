@@ -17,6 +17,8 @@ from werkzeug.security import check_password_hash
 from flask_jwt_extended import create_access_token
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from flask_cors import CORS
+from functools import wraps
+from datetime import timedelta
 
 
 load_dotenv()
@@ -32,9 +34,31 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
 app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
+app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(minutes=30)
 
 jwt  = JWTManager(app)
 CORS(app)
+
+
+
+# Custom decorator to restrict endpoint access based on user role
+def role_required(role):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+
+            user_id = get_jwt_identity()
+            user = db.session.get(User, user_id)
+
+            if not user or user.role != role:
+                return jsonify({"message": "Access denied"}), 403
+
+            return func(*args, **kwargs)
+
+        return wrapper
+    return decorator
+
+
 
 
 with app.app_context():
@@ -44,10 +68,8 @@ with app.app_context():
 # Endpoint 3: Get All Customers API
 @app.route("/customers" , methods=["GET"])
 @jwt_required() 
+@role_required("admin")
 def get_customers():
-
-    user_id = get_jwt_identity()
-
     customers = Customer.query.all()
 
     return jsonify([
@@ -61,7 +83,8 @@ def get_customers():
 
 # Endpoint 4: Update Customer API
 @app.route("/customers/<int:id>", methods = ["PUT"])
-@jwt_required() 
+@jwt_required()
+@role_required("admin") 
 def update_customer(id):
     customer = db.session.get(Customer, id)
     if customer is None:
@@ -91,6 +114,7 @@ def update_customer(id):
 # Endpoint 5: Create Customer API
 @app.route("/customers", methods = ["POST"])
 @jwt_required() 
+@role_required("admin")
 def create_customers():
     data = request.get_json()
 
@@ -138,6 +162,7 @@ def create_customers():
 # Endpoint 6: Get Customer by ID API
 @app.route("/customers/<int:id>", methods=["GET"])
 @jwt_required() 
+@role_required("admin")
 def get_customer(id):
     customer = db.session.get(Customer,id)
 
@@ -176,6 +201,7 @@ def home():
 # Endpoint 7: Delete Customer API
 @app.route("/customers/<int:id>", methods=["DELETE"])
 @jwt_required() 
+@role_required("admin")
 def delete_customer(id):
     customer = db.session.get(Customer,id)
 
@@ -190,7 +216,6 @@ def delete_customer(id):
 
 # Endpoint 8: Get All Products
 @app.route("/products", methods=["GET"])
-@jwt_required() 
 def get_products():
     products = Product.query.all()
 
@@ -206,7 +231,6 @@ def get_products():
 
 # Endpoint 9: Get Product by ID
 @app.route("/products/<int:id>", methods = ["GET"])
-@jwt_required() 
 def get_product_by_id(id):
     product = db.session.get(Product, id)
 
@@ -223,6 +247,7 @@ def get_product_by_id(id):
 # Endpoint 10: Create Product
 @app.route("/products", methods=["POST"])
 @jwt_required()
+@role_required("admin")
 def create_product():
 
     data = request.get_json()
@@ -265,6 +290,7 @@ def create_product():
 # Endpoint 11: Update Product
 @app.route("/products/<int:id>", methods=["PUT"])
 @jwt_required()
+@role_required("admin")
 def update_product(id):
     product = db.session.get(Product, id)
     if product is None:
@@ -313,6 +339,7 @@ def update_product(id):
 # Endpoint 12: Delete Product API
 @app.route("/products/<int:id>", methods=["DELETE"])
 @jwt_required() 
+@role_required("admin")
 def delete_product(id):
     product = db.session.get(Product,id)
 
@@ -329,7 +356,8 @@ def delete_product(id):
 
 # Endpoint 13: Get All Inventory
 @app.route("/inventory", methods = ["GET"])
-@jwt_required() 
+@jwt_required()
+@role_required("admin") 
 def get_inventory():
     inventories = Inventory.query.all()
 
@@ -343,7 +371,8 @@ def get_inventory():
 
 # Endpoint 14: Retrieve all inventory records
 @app.route("/inventory/<int:id>", methods=["GET"])
-@jwt_required() 
+@jwt_required()
+@role_required("admin") 
 def get_inventory_by_id(id):
 
     inventory = db.session.get(Inventory, id)
@@ -360,6 +389,7 @@ def get_inventory_by_id(id):
 # Endpoint 15: Create initial inventory for an existing product
 @app.route("/inventory/<int:id>", methods=["POST"])
 @jwt_required() 
+@role_required("admin")
 def add_inventory(id):
 
     product = db.session.get(Product, id)
@@ -403,6 +433,7 @@ def add_inventory(id):
 # Endpoint 16:  Add quantity to existing inventory
 @app.route("/inventory/<int:id>", methods=["PATCH"])
 @jwt_required() 
+@role_required("admin")
 def update_inventory(id):
     inventory = db.session.get(Inventory, id)
 
@@ -434,6 +465,7 @@ def update_inventory(id):
 # Endpoint 17: GET API: Fetch all orders with product name
 @app.route("/orders", methods=["GET"])
 @jwt_required() 
+@role_required("admin")
 def get_orders():
     orders = db.session.query(
         Order, Product.prod_name
@@ -455,6 +487,7 @@ def get_orders():
 # Endpoint 18: GET API: Fetch a single order by ID with product name
 @app.route("/orders/<int:id>", methods=["GET"])
 @jwt_required() 
+@role_required("admin")
 def get_order_by_id(id):
     result = db.session.query(
         Order, Product.prod_name
@@ -482,8 +515,7 @@ def get_order_by_id(id):
 
 
 # Endpoint 19: POST API: Create a new order
-@app.route("/orders", methods=["POST"])
-@jwt_required() 
+@app.route("/orders", methods=["POST"]) 
 def create_order():
 
     data = request.get_json()
@@ -493,7 +525,7 @@ def create_order():
 
         
     if "cust_id" not in data:
-        return jsonify({"error": "cust_id is required"}), 400
+        return jsonify({"error": "cust_id is required"}), 400   
 
     
     customer = db.session.get(Customer, data["cust_id"])
@@ -566,7 +598,8 @@ def create_order():
 
 # Endpoint 20: Cancel Order API
 @app.route("/orders/<int:id>/cancel", methods=["PATCH"])
-@jwt_required() 
+@jwt_required()
+@role_required("admin")
 def cancel_order(id):
     order = db.session.get(Order, id)
 
@@ -604,7 +637,8 @@ def cancel_order(id):
 
 # Endpoint 21: Get All Riders
 @app.route("/riders", methods=["GET"])
-@jwt_required() 
+@jwt_required()
+@role_required("admin") 
 def get_riders():
     riders = Rider.query.all()
 
@@ -623,7 +657,8 @@ def get_riders():
 
 # Endpoint 22: Get All Assigned Riders
 @app.route("/riders/assigned", methods=["GET"])
-@jwt_required() 
+@jwt_required()
+@role_required("admin") 
 def get_assigned_riders():
     assigned_riders = db.session.query(Rider, Delivery).join(Delivery, Rider.rider_id == Delivery.rider_id).all()
     return jsonify({"assigned_riders": [
@@ -651,6 +686,7 @@ def get_assigned_riders():
 # Endpoint 23: Get Rider by ID
 @app.route("/riders/<int:id>", methods=["GET"])
 @jwt_required() 
+@role_required("admin")
 def get_rider_by_id(id):
     rider = db.session.get(Rider, id)
     if rider is None:
@@ -669,10 +705,11 @@ def get_rider_by_id(id):
 # Endpoint 24: Assign Rider to Order
 @app.route("/deliveries", methods=["POST"])
 @jwt_required() 
+@role_required("admin")
 def assign_rider():
-    data = request.get_json()
+    data = request.get_json(silent=True)
     if not data:
-        return jsonify({"error": "JSON body is required"}), 400
+        return jsonify({"error": "order_id and rider_id are required"}), 400
 
     if "order_id" not in data or "rider_id" not in data:
         return jsonify({"error": "order_id and rider_id are required"}), 400
@@ -734,6 +771,7 @@ def assign_rider():
 # Endpoint 25: Update Delivery Status
 @app.route("/deliveries/<int:id>/status", methods=["PATCH"])
 @jwt_required() 
+@role_required("admin")
 def update_delivery_status(id):
 
     delivery = db.session.get(Delivery, id)
@@ -774,6 +812,7 @@ def update_delivery_status(id):
 # Endpoint 26: Get All Deliveries
 @app.route("/deliveries", methods=["GET"])
 @jwt_required() 
+@role_required("admin")
 def get_deliveries():
 
     deliveries = Delivery.query.all()
@@ -796,6 +835,7 @@ def get_deliveries():
 # Endpoint 27: Get Delivery by ID
 @app.route("/deliveries/<int:id>", methods=["GET"])
 @jwt_required() 
+@role_required("admin")
 def get_delivery_by_id(id):
 
     delivery = db.session.get(Delivery, id)
@@ -819,6 +859,7 @@ def get_delivery_by_id(id):
 # Endpoint 28: Update Payment Status
 @app.route("/deliveries/<int:id>/payment_status", methods=["PATCH"])
 @jwt_required()
+@role_required("admin")
 def update_payment_status(id):
 
     delivery = db.session.get(Delivery, id)
@@ -888,13 +929,49 @@ def register_user():
                         "role": new_user.role}}), 201
 
 
+# Delete a user by ID (Admin only)
+@app.route("/user/<int:id>", methods=["DELETE"])
+@jwt_required()
+@role_required("admin")
+def delete_user(id):
+
+    user = db.session.get(User,id)
+
+    if not user:
+        return jsonify({"message": "User not found"}), 404
+
+    db.session.delete(user)
+    db.session.commit()
+
+    return jsonify({"message": "User deleted successfully"}), 200
+
+
+
+# Get all registered users (Admin only)
+@app.route("/user", methods=["GET"])
+@jwt_required()
+@role_required("admin")
+def get_all_users():
+
+    users = User.query.all()
+    user_list = []
+
+    for user in users:
+        user_list.append({"user_id": user.user_id,
+                          "email": user.email,
+                          "role": user.role})
+
+    return jsonify({"total_users": len(user_list),
+                    "users": user_list}), 200
+
+
 
 
 # API: Login user
 @app.route("/login", methods=["POST"])
 def login_user():
 
-    data = request.get_json()
+    data = request.get_json(silent=True)
     if not data or "email" not in data or "password" not in data:
         return jsonify({"error": "Email and password are required"}), 400
 
