@@ -12,6 +12,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 
 const OrderConfirmationPage = () => {
   const location = useLocation();
@@ -117,9 +118,12 @@ const OrderConfirmationPage = () => {
           {orders.map((ord) => (
             <div key={ord.order_id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-purple-50 text-[#3c006b] flex items-center justify-center font-bold">
-                  <Package className="w-4 h-4" />
-                </div>
+                <img
+                  src={getProductImage(ord.product_id, ord.product_name)}
+                  alt={ord.product_name}
+                  onError={(e) => { e.target.src = getProductCdnImage(ord.product_id, ord.product_name); }}
+                  className="w-10 h-10 rounded-xl object-contain p-1 bg-white border border-slate-100 shrink-0"
+                />
                 <div>
                   <p className="font-bold text-slate-800 text-sm">{ord.product_name}</p>
                   <p className="text-slate-400">Quantity: {ord.quantity} unit(s)</p>

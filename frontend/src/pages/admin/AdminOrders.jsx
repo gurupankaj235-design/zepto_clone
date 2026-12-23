@@ -18,6 +18,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { TableRowSkeleton } from '../../components/common/SkeletonLoader';
 import EmptyState from '../../components/common/EmptyState';
 import { formatCurrency, getOrderStatusBadge } from '../../utils/formatters';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -209,8 +210,16 @@ const AdminOrders = () => {
                     <tr key={ord.order_id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-6 py-4 font-black text-slate-900">#{ord.order_id}</td>
                       <td className="px-6 py-4 text-slate-600 font-medium">Cust #{ord.cust_id}</td>
-                      <td className="px-6 py-4 font-bold text-slate-800 max-w-[180px] truncate">
-                        {ord.product_name}
+                      <td className="px-6 py-4 font-bold text-slate-800">
+                        <div className="flex items-center gap-2.5 max-w-[200px]">
+                          <img
+                            src={getProductImage(ord.product_id, ord.product_name)}
+                            alt={ord.product_name}
+                            onError={(e) => { e.target.src = getProductCdnImage(ord.product_id, ord.product_name); }}
+                            className="w-8 h-8 rounded-lg object-contain p-0.5 bg-white border border-slate-100 shrink-0"
+                          />
+                          <span className="truncate">{ord.product_name}</span>
+                        </div>
                       </td>
                       <td className="px-6 py-4 text-slate-600 font-semibold">{ord.quantity}</td>
                       <td className="px-6 py-4 font-black text-slate-900">
@@ -277,12 +286,19 @@ const AdminOrders = () => {
               </div>
             </div>
 
-            <div className="border border-slate-100 rounded-2xl p-4 space-y-2">
+            <div className="border border-slate-100 rounded-2xl p-4 space-y-3">
               <span className="text-xs text-slate-400 font-bold uppercase block">Product Details</span>
-              <p className="font-bold text-slate-800 text-sm">{selectedOrder.product_name}</p>
-              <div className="flex justify-between text-xs text-slate-500 pt-1">
-                <span>Product ID: #{selectedOrder.product_id}</span>
-                <span>Quantity: {selectedOrder.quantity} units</span>
+              <div className="flex items-center gap-3">
+                <img
+                  src={getProductImage(selectedOrder.product_id, selectedOrder.product_name)}
+                  alt={selectedOrder.product_name}
+                  onError={(e) => { e.target.src = getProductCdnImage(selectedOrder.product_id, selectedOrder.product_name); }}
+                  className="w-12 h-12 rounded-xl object-contain p-1 bg-white border border-slate-100 shrink-0"
+                />
+                <div>
+                  <p className="font-bold text-slate-800 text-sm">{selectedOrder.product_name}</p>
+                  <p className="text-xs text-slate-500">Product ID: #{selectedOrder.product_id} • Qty: {selectedOrder.quantity} units</p>
+                </div>
               </div>
               <div className="flex justify-between text-sm font-black text-slate-900 pt-2 border-t border-slate-100">
                 <span>Total Order Value:</span>

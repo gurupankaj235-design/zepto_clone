@@ -13,6 +13,7 @@ import { orderApi } from '../../api/orderApi';
 import { deliveryApi } from '../../api/deliveryApi';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency, getOrderStatusBadge } from '../../utils/formatters';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 import EmptyState from '../../components/common/EmptyState';
 
 const MyOrdersPage = () => {
@@ -156,9 +157,12 @@ const MyOrdersPage = () => {
                 {/* Body Details */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-purple-50 text-[#3c006b] flex items-center justify-center shrink-0">
-                      <Package className="w-6 h-6" />
-                    </div>
+                    <img
+                      src={getProductImage(order.product_id, order.product_name)}
+                      alt={order.product_name}
+                      onError={(e) => { e.target.src = getProductCdnImage(order.product_id, order.product_name); }}
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-contain p-1.5 bg-white border border-slate-100 shrink-0"
+                    />
                     <div>
                       <h4 className="font-bold text-slate-800 text-sm sm:text-base">
                         {order.product_name}

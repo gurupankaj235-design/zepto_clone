@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Minus, Zap, CheckCircle2 } from 'lucide-react';
+import { Plus, Minus, Zap } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { getProductImage } from '../../utils/imageMap';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 import { formatCurrency } from '../../utils/formatters';
 
 const ProductCard = ({ product, availableStock }) => {
   const { cartItems, addToCart, updateQuantity } = useCart();
-  const [imageError, setImageError] = useState(false);
+  const [imageSrc, setImageSrc] = useState(() => getProductImage(product));
+  const [hasFailedOnce, setHasFailedOnce] = useState(false);
 
   const cartItem = cartItems.find((item) => item.product_id === product.product_id);
   const currentQuantity = cartItem ? cartItem.quantity : 0;
@@ -15,7 +16,13 @@ const ProductCard = ({ product, availableStock }) => {
   const isOutOfStock = availableStock !== undefined && availableStock !== null && availableStock <= 0;
   const isLowStock = availableStock !== undefined && availableStock !== null && availableStock > 0 && availableStock < 10;
 
-  const imageUrl = getProductImage(product.prod_name, product.category);
+  const handleImageError = () => {
+    if (!hasFailedOnce) {
+      setHasFailedOnce(true);
+      // Fallback to official CDN image
+      setImageSrc(getProductCdnImage(product));
+    }
+  };
 
   const handleAdd = (e) => {
     e.preventDefault();
@@ -42,7 +49,7 @@ const ProductCard = ({ product, availableStock }) => {
   return (
     <div className="group relative bg-white rounded-2xl p-3 sm:p-4 border border-slate-100 hover:border-purple-200 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between">
       {/* 10 Min Delivery Tag */}
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-white/90 backdrop-blur-xs text-[#3c006b] px-2 py-0.5 rounded-full text-[10px] font-bold shadow-2xs border border-purple-100">
+      <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-white/95 backdrop-blur-xs text-[#3c006b] px-2 py-0.5 rounded-full text-[10px] font-bold shadow-2xs border border-purple-100">
         <Zap className="w-3 h-3 text-[#ff3269] fill-[#ff3269]" />
         <span>10 MINS</span>
       </div>
@@ -60,12 +67,12 @@ const ProductCard = ({ product, availableStock }) => {
 
       {/* Product Image Link */}
       <Link to={`/product/${product.product_id}`} className="block">
-        <div className="relative w-full h-36 sm:h-44 rounded-xl overflow-hidden bg-slate-50 mb-3 flex items-center justify-center">
+        <div className="relative w-full h-40 sm:h-44 rounded-xl overflow-hidden bg-white border border-slate-100/80 mb-3 flex items-center justify-center p-2.5">
           <img
-            src={imageError ? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80' : imageUrl}
+            src={imageSrc}
             alt={product.prod_name}
-            onError={() => setImageError(true)}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            onError={handleImageError}
+            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
             loading="lazy"
           />
         </div>
@@ -101,7 +108,7 @@ const ProductCard = ({ product, availableStock }) => {
         ) : currentQuantity === 0 ? (
           <button
             onClick={handleAdd}
-            className="px-4 py-1.5 sm:px-5 sm:py-2 bg-pink-50 hover:bg-[#ff3269] text-[#ff3269] hover:text-white border border-[#ff3269]/40 hover:border-[#ff3269] rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all duration-200 active:scale-95 shadow-2xs hover:shadow-md hover:shadow-pink-500/20 uppercase"
+            className="px-4 py-1.5 sm:px-5 sm:py-2 bg-pink-50 hover:bg-[#ff3269] text-[#ff3269] hover:text-white border border-[#ff3269]/40 hover:border-[#ff3269] rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all duration-200 active:scale-95 shadow-2xs hover:shadow-md hover:shadow-pink-500/20 uppercase cursor-pointer"
           >
             ADD
           </button>
@@ -109,7 +116,7 @@ const ProductCard = ({ product, availableStock }) => {
           <div className="flex items-center bg-[#ff3269] text-white rounded-xl overflow-hidden shadow-xs">
             <button
               onClick={handleDecrement}
-              className="p-1.5 sm:p-2 hover:bg-black/15 transition-colors active:scale-90"
+              className="p-1.5 sm:p-2 hover:bg-black/15 transition-colors active:scale-90 cursor-pointer"
               aria-label="Decrease quantity"
             >
               <Minus className="w-3.5 h-3.5" />
@@ -120,7 +127,7 @@ const ProductCard = ({ product, availableStock }) => {
             <button
               onClick={handleIncrement}
               disabled={availableStock !== undefined && availableStock !== null && currentQuantity >= availableStock}
-              className="p-1.5 sm:p-2 hover:bg-black/15 transition-colors active:scale-90 disabled:opacity-40"
+              className="p-1.5 sm:p-2 hover:bg-black/15 transition-colors active:scale-90 disabled:opacity-40 cursor-pointer"
               aria-label="Increase quantity"
             >
               <Plus className="w-3.5 h-3.5" />

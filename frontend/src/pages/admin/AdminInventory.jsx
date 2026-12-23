@@ -14,6 +14,7 @@ import { productApi } from '../../api/productApi';
 import Modal from '../../components/common/Modal';
 import { TableRowSkeleton } from '../../components/common/SkeletonLoader';
 import EmptyState from '../../components/common/EmptyState';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 
 const AdminInventory = () => {
   const [inventoryList, setInventoryList] = useState([]);
@@ -232,7 +233,17 @@ const AdminInventory = () => {
                   return (
                     <tr key={item.product_id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-6 py-4 font-bold text-slate-400">#{item.product_id}</td>
-                      <td className="px-6 py-4 font-bold text-slate-900">{item.prod_name}</td>
+                      <td className="px-6 py-4 font-bold text-slate-900">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={getProductImage(item.product_id, item.prod_name)}
+                            alt={item.prod_name}
+                            onError={(e) => { e.target.src = getProductCdnImage(item.product_id, item.prod_name); }}
+                            className="w-10 h-10 rounded-xl object-contain p-1 bg-white border border-slate-100 shrink-0"
+                          />
+                          <span>{item.prod_name}</span>
+                        </div>
+                      </td>
                       <td className="px-6 py-4 text-slate-600">{item.category || 'General'}</td>
                       <td className="px-6 py-4">
                         <span className="font-black text-slate-900 text-sm">

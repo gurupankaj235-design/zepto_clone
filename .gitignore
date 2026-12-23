@@ -1,9 +1,21 @@
-
+# Python
 venv/
-.env
+.venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 
-node_modules/
-dist/
-.DS_Store
+# Git
+.git/
+
+# Secrets
+.env
+.env.*
+
+# Node dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Backups and archives
+backup/
+*.zip

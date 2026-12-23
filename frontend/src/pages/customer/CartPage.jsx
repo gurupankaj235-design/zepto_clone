@@ -13,7 +13,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { getProductImage } from '../../utils/imageMap';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 import { formatCurrency } from '../../utils/formatters';
 import EmptyState from '../../components/common/EmptyState';
 
@@ -109,7 +109,7 @@ const CartPage = () => {
           {/* Items Card */}
           <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-100 shadow-sm divide-y divide-slate-100">
             {cartItems.map((item) => {
-              const imageUrl = getProductImage(item.prod_name, item.category);
+              const imageUrl = getProductImage(item);
               const itemTotal = Number(item.price) * item.quantity;
 
               return (
@@ -119,7 +119,10 @@ const CartPage = () => {
                     <img
                       src={imageUrl}
                       alt={item.prod_name}
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-slate-50 border border-slate-100"
+                      onError={(e) => {
+                        e.target.src = getProductCdnImage(item);
+                      }}
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-contain p-1.5 bg-white border border-slate-100"
                     />
                   </Link>
 

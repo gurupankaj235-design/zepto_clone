@@ -17,6 +17,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { TableRowSkeleton } from '../../components/common/SkeletonLoader';
 import EmptyState from '../../components/common/EmptyState';
 import { formatCurrency } from '../../utils/formatters';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 
 const categories = [
   'Dairy',
@@ -272,7 +273,17 @@ const AdminProducts = () => {
                 filteredProducts.map((p) => (
                   <tr key={p.product_id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-6 py-4 font-bold text-slate-400">#{p.product_id}</td>
-                    <td className="px-6 py-4 font-bold text-slate-900">{p.prod_name}</td>
+                    <td className="px-6 py-4 font-bold text-slate-900">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={getProductImage(p)}
+                          alt={p.prod_name}
+                          onError={(e) => { e.target.src = getProductCdnImage(p); }}
+                          className="w-10 h-10 rounded-xl object-contain p-1 bg-white border border-slate-100 shrink-0"
+                        />
+                        <span>{p.prod_name}</span>
+                      </div>
+                    </td>
                     <td className="px-6 py-4">
                       <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-[#3c006b] border border-purple-100">
                         {p.category || 'General'}

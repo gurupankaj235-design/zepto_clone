@@ -61,8 +61,9 @@ def role_required(role):
 
 
 
-with app.app_context():
-    db.create_all()
+if os.getenv("SKIP_DB_CREATE_ALL") != "1":
+    with app.app_context():
+        db.create_all()
 
 
 # Endpoint 3: Get All Customers API
@@ -998,4 +999,4 @@ def login_user():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=False)

@@ -17,6 +17,7 @@ import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { customerApi } from '../../api/customerApi';
 import { orderApi } from '../../api/orderApi';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 import { formatCurrency } from '../../utils/formatters';
 
 const CheckoutPage = () => {
@@ -326,10 +327,18 @@ const CheckoutPage = () => {
             {/* List of items in checkout */}
             <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 pr-1">
               {cartItems.map((item) => (
-                <div key={item.product_id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
-                  <div className="min-w-0 pr-2">
-                    <p className="font-bold text-slate-800 truncate">{item.prod_name}</p>
-                    <p className="text-slate-400">Qty: {item.quantity} × {formatCurrency(item.price)}</p>
+                <div key={item.product_id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between text-xs gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={getProductImage(item)}
+                      alt={item.prod_name}
+                      onError={(e) => { e.target.src = getProductCdnImage(item); }}
+                      className="w-10 h-10 rounded-xl object-contain p-1 bg-white border border-slate-100 shrink-0"
+                    />
+                    <div className="min-w-0 pr-1">
+                      <p className="font-bold text-slate-800 truncate">{item.prod_name}</p>
+                      <p className="text-slate-400">Qty: {item.quantity} × {formatCurrency(item.price)}</p>
+                    </div>
                   </div>
                   <span className="font-black text-slate-900 shrink-0">
                     {formatCurrency(Number(item.price) * item.quantity)}

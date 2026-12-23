@@ -16,7 +16,7 @@ import { productApi } from '../../api/productApi';
 import { inventoryApi } from '../../api/inventoryApi';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { getProductImage } from '../../utils/imageMap';
+import { getProductImage, getProductCdnImage } from '../../utils/imageMap';
 import { formatCurrency } from '../../utils/formatters';
 import ProductCard from '../../components/customer/ProductCard';
 
@@ -32,6 +32,8 @@ const ProductDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [quantity, setQuantity] = useState(1);
+  const [imageSrc, setImageSrc] = useState('');
+  const [imageFailedOnce, setImageFailedOnce] = useState(false);
 
   const cartItem = product ? cartItems.find((i) => i.product_id === product.product_id) : null;
   const inCartQuantity = cartItem ? cartItem.quantity : 0;
@@ -47,6 +49,8 @@ const ProductDetailPage = () => {
     try {
       const prod = await productApi.getProductById(id);
       setProduct(prod);
+      setImageSrc(getProductImage(prod));
+      setImageFailedOnce(false);
 
       // Check stock if admin
       if (isAdmin) {
@@ -74,6 +78,13 @@ const ProductDetailPage = () => {
       setError(err.message || 'Product not found');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleImageError = () => {
+    if (!imageFailedOnce && product) {
+      setImageFailedOnce(true);
+      setImageSrc(getProductCdnImage(product));
     }
   };
 
@@ -110,7 +121,6 @@ const ProductDetailPage = () => {
     );
   }
 
-  const imageUrl = getProductImage(product.prod_name, product.category);
   const isOutOfStock = stock !== null && stock <= 0;
 
   return (
@@ -130,18 +140,19 @@ const ProductDetailPage = () => {
       <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-100 shadow-sm mb-12">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 items-center">
           {/* Product Image */}
-          <div className="relative rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 h-72 sm:h-96 flex items-center justify-center group">
+          <div className="relative rounded-2xl overflow-hidden bg-white border border-slate-100/80 h-72 sm:h-96 flex items-center justify-center p-6 group">
             <img
-              src={imageUrl}
+              src={imageSrc}
               alt={product.prod_name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              onError={handleImageError}
+              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
             />
             <div className="absolute top-4 left-4 flex items-center gap-1.5 bg-white/95 backdrop-blur-xs text-[#3c006b] px-3 py-1 rounded-full text-xs font-bold shadow-xs border border-purple-100">
               <Zap className="w-3.5 h-3.5 text-[#ff3269] fill-[#ff3269]" />
               <span>10 MINS DELIVERY</span>
             </div>
 
-            {stock !== null && (
+            {stock !== null ? (
               <div
                 className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold ${
                   stock > 10
@@ -152,6 +163,10 @@ const ProductDetailPage = () => {
                 }`}
               >
                 {stock > 0 ? `${stock} in stock` : 'Out of Stock'}
+              </div>
+            ) : (
+              <div className="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                In Stock
               </div>
             )}
           </div>
@@ -193,7 +208,7 @@ const ProductDetailPage = () => {
                 <div className="flex items-center border border-slate-200 rounded-2xl overflow-hidden bg-slate-50 w-fit">
                   <button
                     onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                    className="p-3 hover:bg-slate-200/70 text-slate-600 transition-colors"
+                    className="p-3 hover:bg-slate-200/70 text-slate-600 transition-colors cursor-pointer"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -203,7 +218,7 @@ const ProductDetailPage = () => {
                   <button
                     onClick={() => setQuantity((prev) => prev + 1)}
                     disabled={stock !== null && quantity >= stock}
-                    className="p-3 hover:bg-slate-200/70 text-slate-600 transition-colors disabled:opacity-40"
+                    className="p-3 hover:bg-slate-200/70 text-slate-600 transition-colors disabled:opacity-40 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -222,7 +237,7 @@ const ProductDetailPage = () => {
                   <div className="flex items-center bg-[#ff3269] text-white rounded-2xl overflow-hidden shadow-md">
                     <button
                       onClick={() => updateQuantity(product.product_id, inCartQuantity - 1, stock)}
-                      className="p-3.5 hover:bg-black/15 transition-colors"
+                      className="p-3.5 hover:bg-black/15 transition-colors cursor-pointer"
                     >
                       <Minus className="w-4 h-4" />
                     </button>
@@ -232,7 +247,7 @@ const ProductDetailPage = () => {
                     <button
                       onClick={() => updateQuantity(product.product_id, inCartQuantity + 1, stock)}
                       disabled={stock !== null && inCartQuantity >= stock}
-                      className="p-3.5 hover:bg-black/15 transition-colors disabled:opacity-40"
+                      className="p-3.5 hover:bg-black/15 transition-colors disabled:opacity-40 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -247,7 +262,7 @@ const ProductDetailPage = () => {
               ) : (
                 <button
                   onClick={handleAddToCart}
-                  className="flex-1 px-8 py-3.5 rounded-2xl bg-[#ff3269] hover:bg-[#e62256] text-white font-bold text-sm shadow-lg shadow-pink-600/30 transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 uppercase tracking-wide"
+                  className="flex-1 px-8 py-3.5 rounded-2xl bg-[#ff3269] hover:bg-[#e62256] text-white font-bold text-sm shadow-lg shadow-pink-600/30 transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 uppercase tracking-wide cursor-pointer"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>Add to Cart ({formatCurrency(product.price * quantity)})</span>
